@@ -1,0 +1,9 @@
+requests>=2.32
+beautifulsoup4>=4.12
+lxml>=5.0
+pandas>=2.2
+matplotlib>=3.8
+tabulate>=0.9
+scipy>=1.13
+selenium>=4.20
+pytest>=8.0
