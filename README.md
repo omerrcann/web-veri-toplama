@@ -1,32 +1,49 @@
 # Web Veri Toplama Aracı
 
-Web sitelerinden **izin verilen** verileri toplayan, temizleyen, SQLite'ta **fiyat geçmişiyle** saklayan, CSV'ye aktaran ve istatistiksel rapor üreten bir Python veri hattı (pipeline).
+Web kazıma (scraping) öğrenmek için başladığım bir proje. Amacım sadece bir sayfadan veri çekmek değil, bu verinin toplanıp temizlenmesinden saklanıp analiz edilmesine kadar giden yolu baştan sona kurmaktı.
 
 ```
-Web adresi → HTML'i al → Etiketleri ayrıştır → Temizle → SQLite + CSV → İstatistik raporu
+Web adresi → HTML'i al → Etiketleri ayrıştır → Temizle → SQLite + CSV → Küçük bir istatistik raporu
 ```
 
-Hedef olarak, kazıma pratiği için hazırlanmış iki sandbox site kullanılır:
+## Hangi verilerle çalıştım?
 
-| Site | Teknik | Neden |
-|---|---|---|
-| [books.toscrape.com](https://books.toscrape.com) | Requests + BeautifulSoup | Statik HTML, 50 kategori, 1000 ürün, sayfalama |
-| [quotes.toscrape.com/js](https://quotes.toscrape.com/js/) | Selenium (headless) | İçerik JavaScript ile oluşuyor, `requests` boş sayfa görür |
+Gerçek bir sitenin kurallarını çiğnemek istemediğim için, kazıma pratiği yapılsın diye hazırlanmış iki alıştırma sitesini kullandım:
 
-## Öne çıkanlar
+- **[books.toscrape.com](https://books.toscrape.com):** Sahte bir kitapçı. 50 kategoride 1000 kitap var. Requests ve BeautifulSoup ile topladım.
+- **[quotes.toscrape.com/js](https://quotes.toscrape.com/js/):** İçeriği JavaScript ile yüklenen bir sayfa. `requests` burada boş sayfa görüyor, o yüzden Selenium'u denemek için kullandım.
 
-- **Saygılı tarama:** Her istekten önce `robots.txt` kontrol edilir. İstekler arasında bekleme süresi uygulanır (site `Crawl-delay` istiyorsa o kullanılır). 429/5xx hatalarında üstel bekleme ile yeniden denenir. Ayrıca açıklayıcı bir User-Agent gönderilir.
-- **Katmanlı mimari:** Ayrıştırıcılar ham metin döndürür. Tip dönüşümü ve doğrulama ayrı bir temizleme katmanında yapılır. Bu sayede her katman tek başına test edilebilir.
-- **Veri temizleme:** Fiyat metinleri sayıya çevrilir (`£51.77`, `1.234,50 TL`, bozuk karakter kodlamasından gelen `Â£`). Yıldız puanları (`"Three"` → 3) ve stok bilgisi dönüştürülür, boşluklar düzeltilir, tekrar eden ve geçersiz satırlar atılır.
-- **Fiyat geçmişi:** Her çalıştırma bir `run` kaydı açar ve her ürünün o anki fiyatı `snapshots` tablosuna yazılır. Bu sayede SQL ile iki çalıştırma arasındaki fiyat değişimleri bulunur.
-- **İstatistiksel analiz:**
-  - Kategori bazında betimsel istatistikler
-  - Puan ile fiyat arasında **Spearman sıra korelasyonu** (puan sıralı bir değişken olduğu için Pearson yerine)
-  - Kategori içinde **IQR (Tukey) kuralıyla** aykırı fiyat tespiti
-  - Grafikler
-- **Testler:** Ayrıştırıcılar kayıtlı HTML örnekleri üzerinde, temizleme kuralları ve SQL sorguları ise bellek içi SQLite ile test edilir. Testler internet bağlantısı gerektirmez.
+Kitapçıdaki fiyatlar ve puanlar rastgele üretilmiş. Analiz sonuçlarını bunu bilerek okumak gerekiyor.
 
-## Kurulum
+## Neler yaptım?
+
+**Siteyi yormadan veri çekmek.** Her istekten önce sitenin `robots.txt` dosyasına bakılıyor. İstekler arasında en az bir saniye bekleniyor. Sunucu hata verirse birkaç kez tekrar deneniyor.
+
+**Kodu katmanlara ayırmak.** HTML'den veriyi çeken kısım ile o veriyi temizleyen kısım ayrı dosyalarda. Böylece site tasarımı değişse bile sadece bir dosyayı güncellemek yetiyor. Her parçayı ayrı ayrı test etmek de kolaylaşıyor.
+
+**Veriyi temizlemek.** Bu kısımda en çok vaktimi şunlar aldı:
+- `£51.77` ya da `1.234,50 TL` gibi fiyat metinlerini sayıya çevirmek.
+- Karakter kodlaması yüzünden `£` işaretinin `Â£` olarak bozulmasını düzeltmek.
+- `"Three"` gibi yazıyla verilen puanları 3'e dönüştürmek.
+
+**Fiyat geçmişi tutmak.** Her çalıştırmada fiyatlar SQLite'a yeni kayıt olarak ekleniyor, eskilerin üzerine yazılmıyor. Böylece iki çalıştırma arasında hangi ürünün fiyatının değiştiği SQL ile bulunabiliyor. Alıştırma sitesinde fiyatlar sabit olduğu için bu özelliği sahte verili testlerle doğruladım.
+
+**Küçük bir analiz.** Toplanan veriden kısa bir rapor çıkıyor:
+- Kategorilere göre fiyat özetleri.
+- Puan ile fiyat arasındaki ilişki. Puan sıralı bir değişken olduğu için Pearson yerine Spearman korelasyonu kullandım.
+- Her kategori içinde IQR kuralıyla aykırı fiyatlar.
+
+## Çıkan sonuçlar
+
+- 1000 kitap ve 50 kategori toplandı. Ortalama fiyat £35.07, medyan £35.98.
+- Puan ile fiyat arasında anlamlı bir ilişki çıkmadı (Spearman ρ = 0.029, p = 0.36). Fiyatlar rastgele üretildiği için bu beklediğim bir sonuçtu.
+
+Tam rapor [`examples/report.md`](examples/report.md) dosyasında. Örnek veri ise [`examples/books_sample.csv`](examples/books_sample.csv) dosyasında.
+
+![Kategoriye göre fiyat](examples/price_by_category.png)
+![Fiyat dağılımı](examples/price_distribution.png)
+
+## Çalıştırmak istersen
 
 ```bash
 python -m venv .venv
@@ -34,66 +51,46 @@ python -m venv .venv
 pip install -r requirements.txt
 ```
 
-Selenium komutu için bilgisayarda Chrome, Edge veya Firefox kurulu olmalı. Uygun sürücüyü Selenium Manager otomatik olarak bulur.
-
-## Kullanım
-
 ```bash
-# Tüm kitapları topla → data/books.db + data/books_<zaman>.csv
-python -m scraper books
-
-# Hızlı deneme: 3 kategori, kategori başına 1 sayfa
-python -m scraper books --max-categories 3 --max-pages 1
-
-# Son çalıştırmadan rapor ve grafikler üret → reports/
-python -m scraper report
-
-# JavaScript ile oluşan sayfayı Selenium ile topla → data/quotes_js.csv
-python -m scraper quotes --max-pages 3 --browser chrome
-
-# Testler
-pytest
+python -m scraper books                                # tüm kitaplar (yaklaşık 1-2 dakika sürüyor)
+python -m scraper books --max-categories 3 --max-pages 1  # kısa bir deneme
+python -m scraper report                               # rapor ve grafikler
+python -m scraper quotes --max-pages 3                 # Selenium örneği (Chrome, Edge ya da Firefox gerekiyor)
+pytest                                                 # testler
 ```
 
-`books` komutunu farklı zamanlarda tekrar çalıştırırsan rapordaki **"fiyat değişimleri"** bölümü dolar.
-
-## Örnek çıktı
-
-Tam rapor: [`examples/report.md`](examples/report.md) · Örnek veri: [`examples/books_sample.csv`](examples/books_sample.csv)
-
-- 1000 ürün, 50 kategori. Ortalama fiyat £35.07, medyan £35.98.
-- Puan ile fiyat arasında anlamlı bir ilişki yok (Spearman ρ = 0.029, p = 0.36). Yani bu sitede yüksek puanlı kitaplar daha pahalı değil.
-
-![Kategoriye göre fiyat](examples/price_by_category.png)
-![Fiyat dağılımı](examples/price_distribution.png)
+Çıktılar `data/` ve `reports/` klasörlerine yazılıyor.
 
 ## Proje yapısı
 
 ```
 scraper/
-├── fetcher.py    # robots.txt, rate limit, retry: HTTP katmanı
-├── parsers.py    # HTML → ham kayıtlar (BeautifulSoup)
-├── books.py      # kategori ve sayfa gezintisi
-├── dynamic.py    # Selenium ile JS sayfaları
-├── cleaning.py   # tip dönüşümü, doğrulama, tekrar temizliği (Pandas)
-├── storage.py    # SQLite şeması, fiyat geçmişi, CSV dışa aktarma
-├── analysis.py   # istatistikler, aykırı değerler, grafikler, rapor
-└── __main__.py   # komut satırı arayüzü
-tests/            # çevrimdışı birim testleri ve HTML örnekleri
+├── fetcher.py    # robots.txt kontrolü, bekleme ve tekrar deneme
+├── parsers.py    # HTML'den ham veriyi çıkarma (BeautifulSoup)
+├── books.py      # kategoriler ve sayfalar arasında gezinme
+├── dynamic.py    # Selenium ile JavaScript sayfaları
+├── cleaning.py   # temizleme ve tip dönüşümleri (Pandas)
+├── storage.py    # SQLite, fiyat geçmişi, CSV
+├── analysis.py   # istatistikler ve grafikler
+└── __main__.py   # komut satırı
+tests/            # internet gerektirmeyen testler
 ```
 
-### Veritabanı şeması
+## Bu projeden öğrendiklerim
 
-```
-runs(id, source, started_at, item_count)
-products(id, url UNIQUE, title, category, rating, first_seen)
-snapshots(run_id → runs, product_id → products, price, in_stock)
-```
+- HTML yapısını okumak ve doğru CSS seçicilerini bulmak.
+- Bir siteden veri çekerken nelere dikkat etmek gerektiği: robots.txt, istek hızı, kullanım koşulları.
+- Ham verinin ne kadar dağınık gelebileceği. Projenin en çok vakit alan kısmı temizleme oldu.
+- Sitenin kaydedilmiş bir kopyasıyla, internete bağlanmadan test yazmak.
 
-## Etik ve yasal not
+## İleride eklemek istediklerim
 
-Bu araç yalnızca kazımaya izin veren siteler için tasarlanmıştır. Başka bir siteye uyarlamadan önce sitenin **kullanım koşullarını** ve `robots.txt` dosyasını oku. Bekleme süresini düşürme ve kişisel veri toplama.
+- Fiyatı gerçekten değişen, kazımaya izin veren bir kaynak eklemek. Böylece fiyat takibi anlamlı sonuç verir.
+- Taramayı belirli aralıklarla otomatik çalıştırmak.
+- Sonuçları göstermek için basit bir arayüz.
 
-## Teknolojiler
+## Not
 
-Python · Requests · BeautifulSoup (lxml) · Selenium · Pandas · SQLite · SciPy · Matplotlib · pytest
+Bu araç alıştırma siteleri için yazıldı. Başka bir siteye uyarlarken o sitenin kullanım koşullarına ve `robots.txt` dosyasına bakmak, istekleri yavaş tutmak ve kişisel veri toplamamak gerekiyor.
+
+**Kullandıklarım:** Python, Requests, BeautifulSoup, Selenium, Pandas, SQLite, SciPy, Matplotlib, pytest
