@@ -43,13 +43,25 @@ Tam rapor [`examples/report.md`](examples/report.md) dosyasında. Örnek veri is
 ![Kategoriye göre fiyat](examples/price_by_category.png)
 ![Fiyat dağılımı](examples/price_distribution.png)
 
+## Arayüz
+
+Sonuçları komut satırı dışında da görebilmek için küçük bir Streamlit arayüzü ekledim. Arayüzde neler var:
+- Daha önce topladığım 1000 kitabı filtreleyip inceleyebilir ve CSV olarak indirebilirsin.
+- Grafiklere ve istatistiklere bakabilirsin.
+- Birkaç kategoriyi o an canlı olarak tarayabilirsin.
+
+Canlı taramada siteyi yormamak için en fazla 10 kategori ve kategori başına 3 sayfa seçilebiliyor. Selenium kısmı arayüzde yok, sadece komut satırından çalışıyor.
+
 ## Çalıştırmak istersen
 
 ```bash
 python -m venv .venv
 # Windows: .venv\Scripts\activate   |   macOS/Linux: source .venv/bin/activate
 pip install -r requirements.txt
+streamlit run streamlit_app.py      # arayüz
 ```
+
+Komut satırından da kullanılabiliyor:
 
 ```bash
 python -m scraper books                                # tüm kitaplar (yaklaşık 1-2 dakika sürüyor)
@@ -73,6 +85,7 @@ scraper/
 ├── storage.py    # SQLite, fiyat geçmişi, CSV
 ├── analysis.py   # istatistikler ve grafikler
 └── __main__.py   # komut satırı
+streamlit_app.py  # arayüz
 tests/            # internet gerektirmeyen testler
 ```
 
@@ -87,7 +100,7 @@ tests/            # internet gerektirmeyen testler
 
 - Fiyatı gerçekten değişen, kazımaya izin veren bir kaynak eklemek. Böylece fiyat takibi anlamlı sonuç verir.
 - Taramayı belirli aralıklarla otomatik çalıştırmak.
-- Sonuçları göstermek için basit bir arayüz.
+- Arayüzde fiyat geçmişini de gösterebilmek.
 
 ## Not
 

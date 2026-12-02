@@ -52,40 +52,44 @@ def detect_price_outliers(df: pd.DataFrame, k: float = 1.5) -> pd.DataFrame:
     return big.groupby("category", group_keys=False)[big.columns.tolist()].apply(_flag)
 
 
-def make_charts(df: pd.DataFrame, out_dir: str | Path) -> list[Path]:
-    out_dir = Path(out_dir)
-    out_dir.mkdir(parents=True, exist_ok=True)
-    paths = []
+def build_figures(df: pd.DataFrame) -> dict[str, plt.Figure]:
+    """Charts as Matplotlib figures (used by both the report and the Streamlit app)."""
+    figs: dict[str, plt.Figure] = {}
 
     fig, ax = plt.subplots(figsize=(8, 4.5))
     ax.hist(df["price"].dropna(), bins=30, color="#d9558b", edgecolor="white")
     ax.set(title="Fiyat dağılımı", xlabel="Fiyat (£)", ylabel="Ürün sayısı")
     fig.tight_layout()
-    paths.append(out_dir / "price_distribution.png")
-    fig.savefig(paths[-1], dpi=120)
-    plt.close(fig)
+    figs["price_distribution"] = fig
 
     top = df["category"].value_counts().head(12).index
     subset = df[df["category"].isin(top)]
     order = subset.groupby("category")["price"].median().sort_values().index
-    fig, ax = plt.subplots(figsize=(9, 5))
+    fig, ax = plt.subplots(figsize=(9, max(2.5, 0.42 * len(order) + 1)))
     ax.boxplot([subset.loc[subset["category"] == c, "price"].dropna() for c in order], orientation="horizontal")
     ax.set_yticks(range(1, len(order) + 1), labels=list(order))
-    ax.set(title="Kategoriye göre fiyat (en kalabalık 12 kategori)", xlabel="Fiyat (£)")
+    ax.set(title=f"Kategoriye göre fiyat (en kalabalık {len(order)} kategori)", xlabel="Fiyat (£)")
     fig.tight_layout()
-    paths.append(out_dir / "price_by_category.png")
-    fig.savefig(paths[-1], dpi=120)
-    plt.close(fig)
+    figs["price_by_category"] = fig
 
     fig, ax = plt.subplots(figsize=(6, 4))
-    by_rating = df.groupby("rating")["price"].mean()
+    by_rating = df.dropna(subset=["rating"]).groupby("rating")["price"].mean()
     ax.bar(by_rating.index.astype(int).astype(str), by_rating.values, color="#d9558b")
     ax.set(title="Yıldız puanına göre ortalama fiyat", xlabel="Puan", ylabel="Ortalama fiyat (£)")
     fig.tight_layout()
-    paths.append(out_dir / "price_by_rating.png")
-    fig.savefig(paths[-1], dpi=120)
-    plt.close(fig)
+    figs["price_by_rating"] = fig
 
+    return figs
+
+
+def make_charts(df: pd.DataFrame, out_dir: str | Path) -> list[Path]:
+    out_dir = Path(out_dir)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    paths = []
+    for name, fig in build_figures(df).items():
+        paths.append(out_dir / f"{name}.png")
+        fig.savefig(paths[-1], dpi=120)
+        plt.close(fig)
     return paths
 
 
