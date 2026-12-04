@@ -2,9 +2,8 @@
 
 [![Open in Streamlit](https://static.streamlit.io/badges/streamlit_badge_black_white.svg)](https://web-veri-toplama-ta6297h8bjnbmaj5gkmdjv.streamlit.app/)
 
-Uygulamayı kurmadan denemek istersen **[canlı demoya buradan](https://web-veri-toplama-ta6297h8bjnbmaj5gkmdjv.streamlit.app/)** ulaşabilirsin. Uzun süre kimse girmediyse uygulama uyku modunda olabilir, açılması yarım dakika kadar sürebilir.
 
-Web kazıma (scraping) öğrenmek için başladığım bir proje. Amacım sadece bir sayfadan veri çekmek değil, bu verinin toplanıp temizlenmesinden saklanıp analiz edilmesine kadar giden yolu baştan sona kurmaktı.
+Web kazıma (scraping) için başladığım bir proje. Amacım sadece bir sayfadan veri çekmek değil, bu verinin toplanıp temizlenmesinden saklanıp analiz edilmesine kadar giden yolu baştan sona kurmaktı.
 
 ```
 Web adresi → HTML'i al → Etiketleri ayrıştır → Temizle → SQLite + CSV → Küçük bir istatistik raporu
