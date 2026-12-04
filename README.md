@@ -92,13 +92,6 @@ streamlit_app.py  # arayüz
 tests/            # internet gerektirmeyen testler
 ```
 
-## Bu projeden öğrendiklerim
-
-- HTML yapısını okumak ve doğru CSS seçicilerini bulmak.
-- Bir siteden veri çekerken nelere dikkat etmek gerektiği: robots.txt, istek hızı, kullanım koşulları.
-- Ham verinin ne kadar dağınık gelebileceği. Projenin en çok vakit alan kısmı temizleme oldu.
-- Sitenin kaydedilmiş bir kopyasıyla, internete bağlanmadan test yazmak.
-
 ## İleride eklemek istediklerim
 
 - Fiyatı gerçekten değişen, kazımaya izin veren bir kaynak eklemek. Böylece fiyat takibi anlamlı sonuç verir.
